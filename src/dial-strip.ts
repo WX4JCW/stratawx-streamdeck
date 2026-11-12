@@ -23,6 +23,10 @@
  * - Any change -- data, a dial added, moved or removed, a group key edited -- schedules one
  *   redraw of every group on the next microtask, so a strip never shows half an update.
  *   A slice identical to the one last sent to that dial is not sent again.
+ * - A draw function may instead return the strip in parts (StripPicture): the full-width
+ *   background once, and each cell's own markup. Each dial is then sent only the background
+ *   and its own cell, so a dial whose cell did not change is not sent anything -- a countdown
+ *   ticking in one cell no longer resends every dial each second.
  *
  * Drawing guideline: keep each piece of text or icon inside one 200 px cell. Backgrounds
  * and bands may run the full width, but anything that straddles a join is cut in two by
@@ -34,12 +38,21 @@ export const SLICE_WIDTH = 200;
 export const SLICE_HEIGHT = 100;
 
 /**
+ * A strip drawn in parts. `background` spans the whole width (body, band) and goes to every
+ * dial; `cells[i]` is cell i's own markup, in whole-strip coordinates (x from i*200 to
+ * i*200+200), and goes only to dial i.
+ */
+export type StripPicture = { background: string; cells: readonly string[] };
+
+/**
  * Draws a whole strip: `count` dials wide (`count * SLICE_WIDTH`), `SLICE_HEIGHT` high.
- * Returns SVG inner markup only -- no `<svg>` wrapper; each dial's slice adds its own.
+ * Returns SVG inner markup only -- no `<svg>` wrapper; each dial's slice adds its own --
+ * either as one string every dial gets whole (needed when something moves across the
+ * joins, such as a slide), or as a StripPicture so each dial gets only its own cell.
  * `ids` are the strip's dials left to right, so an option kept on the first dial (`ids[0]`),
  * such as a colour, can be read for the whole strip.
  */
-export type DrawStrip = (count: number, group: string, ids: readonly string[]) => string;
+export type DrawStrip = (count: number, group: string, ids: readonly string[]) => string | StripPicture;
 
 /** The part of a dial action the strip needs: Stream Deck's DialAction fits it as is. */
 export type StripDial = {
@@ -206,6 +219,18 @@ export class DialStrip {
     }
 
     /**
+     * Where a dial sits: its strip and its cell, 0 for the leftmost. For giving each dial its
+     * own job by position (turning one cell, pressing another). Undefined when not in a strip.
+     */
+    positionOf(id: string): { group: StripGroup; index: number } | undefined {
+        for (const group of this.groups()) {
+            const index = group.ids.indexOf(id);
+            if (index >= 0) return { group, index };
+        }
+        return undefined;
+    }
+
+    /**
      * Ask for a redraw of every strip. Calls in the same tick share one pass, run on the
      * next microtask; the promise settles when that pass has been sent.
      */
@@ -220,9 +245,9 @@ export class DialStrip {
     async #flush(): Promise<void> {
         const sends: Promise<void>[] = [];
         for (const g of this.groups()) {
-            let inner: string;
+            let picture: string | StripPicture;
             try {
-                inner = this.#draw(g.ids.length, g.group, g.ids);
+                picture = this.#draw(g.ids.length, g.group, g.ids);
             } catch (err) {
                 for (const id of g.ids) this.#onError(id, err);
                 continue;
@@ -231,6 +256,7 @@ export class DialStrip {
             g.ids.forEach((id, index) => {
                 const m = this.#members.get(id);
                 if (m === undefined) return;
+                const inner = typeof picture === "string" ? picture : picture.background + (picture.cells[index] ?? "");
                 const uri = sliceUri(inner, index);
                 if (uri === m.sent) return;
                 m.sent = uri;
