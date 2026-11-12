@@ -6,16 +6,40 @@
     <title>Airport Weather</title>
     <script src="./sdpi-components.js"></script>
     <style>
-        /* Anything outside an sdpi-* component needs an explicit colour or it renders black
-           on the dark Property Inspector. */
-        .note {
-            padding: 4px 10px 8px;
-            line-height: 1.5;
+        /* Anything outside an sdpi-* component needs an explicit colour, and the panel's own
+           font, or it renders black and serif on the dark Property Inspector. */
+        .help {
+            padding: 6px 10px 10px;
             color: #a4a4a4;
+            font-family: "Segoe UI", Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.5;
         }
 
-        .note b {
+        .help b {
             color: #d8d8d8;
+        }
+
+        .help .lead {
+            margin: 0 0 8px;
+            color: #d8d8d8;
+        }
+
+        .help h4 {
+            margin: 10px 0 2px;
+            color: #d8d8d8;
+            font-weight: bold;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        .help ul {
+            margin: 0;
+            padding-left: 16px;
+        }
+
+        .help li {
+            margin: 2px 0;
         }
     </style>
 </head>
@@ -29,14 +53,32 @@
         </sdpi-select>
     </sdpi-item>
 
-    <p class="note">
-        Put Airport Weather on dials side by side and they share one wide panel, one reading per
-        dial: the <b>airport</b> and its flight rules, <b>wind</b>, <b>visibility</b>,
-        <b>cloud</b>, <b>altimeter</b> and <b>temperature / dew point</b>. The airports come from
-        the flight plan StrataWx follows. Choose on the first dial; the others follow it while
-        left on <b>Same as first dial</b>. A dial set to the other airport starts a strip of its
-        own, so three dials of departure and three of arrival make a pair.
-    </p>
+    <div class="help">
+        <p class="lead">Dials side by side share one panel, one reading per dial: AIRPORT · WIND · VISIBILITY · CLOUD · ALTIMETER · TEMP / DEW.</p>
+
+        <h4>EACH DIAL</h4>
+        <ul>
+            <li><b>Airport</b>: turn to switch between departure and arrival.</li>
+            <li><b>Cloud</b>: turn to step through the layers; it comes back by itself.</li>
+            <li><b>Altimeter</b>: turn for as StrataWx is set, inHg or hPa.</li>
+            <li><b>Temp / Dew</b>: turn for °C or °F.</li>
+            <li><b>Any dial</b>: press for fresh weather.</li>
+        </ul>
+
+        <h4>ALERTS</h4>
+        <ul>
+            <li>IFR turns the whole header red, LIFR magenta.</li>
+            <li>0 °C or below rings the temperature with ice and reads FREEZING.</li>
+            <li>Wind is coloured by strength, as on the Wind key.</li>
+        </ul>
+
+        <h4>SETTINGS</h4>
+        <ul>
+            <li>The airports come from the flight plan StrataWx follows.</li>
+            <li>Set <b>Airport</b> on the first dial; the others follow it.</li>
+            <li>A dial set to the other airport starts a strip of its own.</li>
+        </ul>
+    </div>
 </body>
 
 </html>

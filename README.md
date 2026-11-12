@@ -28,9 +28,23 @@ body and one sky-blue band across all of them, each dial showing one reading.
 | 1 | DEPARTURE or ARRIVAL | the airport (`KDAL`) and its flight rules (`VFR`); `NEAR KDFW` when the report is the nearest station's |
 | 2 | WIND | `170/12G22`, `VRB/04` or `CALM`, coloured by strength like the Wind key |
 | 3 | VISIBILITY | statute miles, quarters below one (`<1/4`), or `CAVOK` |
-| 4 | CLOUD | the ceiling (`BKN070`), else the lowest layer (`SCT045`), else `CLEAR` |
-| 5 | ALTIMETER | in inHg or hPa as StrataWx is set |
-| 6 | TEMP / DEW | `25/16` °C, the temperature coloured like the Temp keys |
+| 4 | CLOUD | the ceiling (`BKN070`), else the lowest layer (`SCT045`), else `CLEAR`; how many layers there are |
+| 5 | ALTIMETER | in inHg or hPa as StrataWx is set, or as turned on that dial |
+| 6 | TEMP / DEW | `25/16` °C or °F, the temperature coloured like the Temp keys; ice ring and `FREEZING` at 0 °C or below |
+
+Each dial keeps its own controls, from the cell above it, and Stream Deck's hints for that
+dial say so:
+
+| Dial | Turn | Press / tap |
+|---|---|---|
+| Airport | Switch the strip between departure and arrival | Fresh weather |
+| Cloud | Step through every layer, lowest first; comes back by itself after 10 s | Back from the layers, else fresh weather |
+| Altimeter | As StrataWx is set, inHg, or hPa; kept in that dial's settings | Fresh weather |
+| Temp / Dew | °C or °F; kept in that dial's settings | Fresh weather |
+| Wind, Visibility | — | Fresh weather |
+
+The airport's flight rules colour the **whole header band**: red for IFR, magenta for LIFR,
+so a field below VFR minimums shows across every dial at once. VFR and MVFR keep sky blue.
 
 Fewer dials show the first readings, so four on a Stream Deck + stop at the cloud and six
 on a + XL show them all. The airports come from the flight plan StrataWx follows (its
@@ -48,8 +62,10 @@ device are separate strips.
 
 The slicing is `src/dial-strip.ts`, the same file as in MSFS SimClock, unchanged: dials
 grouped by device and setting, sorted by row then column, one drawing per strip sliced
-by window, and all slices sent together on one batched redraw. Text stays inside each
-dial's 200 px; only the body and band run across the joins.
+by window, and all slices sent together on one batched redraw. The strip is drawn in parts,
+so each dial is sent only its own cell and a dial whose reading did not change is sent
+nothing. Text and alert rings stay inside each dial's 200 px; only the body and band run
+across the joins.
 
 ## Ready-made profile
 
@@ -78,7 +94,7 @@ npm test
 
 Checks the dial strip (grouping by device and setting, row-then-column order, blank
 settings joining the first dial, slice windows, one batched redraw) and the Airport
-Weather readings and empty states. No Stream Deck or StrataWx needed.
+Weather readings, each dial's choices, alerts and empty states (23 checks). No Stream Deck or StrataWx needed.
 
 ## Build
 

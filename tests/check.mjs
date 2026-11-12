@@ -5,10 +5,12 @@
  */
 import assert from "node:assert/strict";
 
-import { airportCells, airportFor, airportSide } from "../.testbuild/airport-strip.js";
+import {
+    airportCells, airportFor, airportSide, cloudLayers, flightRulesBand, LAYOUT, nextPressureUnit, otherSide, pressureUnit, tempUnit,
+} from "../.testbuild/airport-strip.js";
 import { DialStrip, groupStrips, sliceSvg } from "../.testbuild/dial-strip.js";
-import { renderStrip } from "../.testbuild/render.js";
-import { tempColor, windColor } from "../.testbuild/weather.js";
+import { bandFor, renderStrip } from "../.testbuild/render.js";
+import { ICE, tempColor, windColor } from "../.testbuild/weather.js";
 
 let passed = 0;
 const check = (name, fn) => {
@@ -91,13 +93,16 @@ const obs = {
 };
 const read = (o = obs, more = {}) => airportCells({ side: "departure", feed: "ok", icao: "KDAL", observation: o, pressure: "inHg", ...more });
 check("six cells: airport, wind, visibility, cloud, altimeter, temperature", () => {
+    assert.deepEqual(LAYOUT, ["airport", "wind", "visibility", "cloud", "altimeter", "temp"]);
     const cells = read();
     assert.deepEqual(cells.map((c) => c.caption), ["DEPARTURE", "WIND", "VISIBILITY", "CLOUD", "ALTIMETER", "TEMP / DEW"]);
     assert.deepEqual(cells.map((c) => c.value), ["KDAL", "170/12G22", "10", "BKN070", "30.04", "25/16"]);
-    assert.deepEqual(cells.map((c) => c.sub), ["VFR", "KT", "SM", "CEILING", "INHG", "°C"]);
+    assert.deepEqual(cells.map((c) => c.sub), ["VFR", "KT", "SM", "CEILING · 3 LAYERS", "INHG", "°C"]);
 });
-check("the arrival strip names itself", () =>
-    assert.equal(read(obs, { side: "arrival", icao: "KSEA" })[0]?.caption, "ARRIVAL"));
+check("the arrival strip names itself; a turn of the airport dial swaps the two", () => {
+    assert.equal(read(obs, { side: "arrival", icao: "KSEA" })[0]?.caption, "ARRIVAL");
+    assert.deepEqual([otherSide("departure"), otherSide("arrival")], ["arrival", "departure"]);
+});
 check("gusts colour the wind by the stronger of the two, as the Wind key does", () => {
     assert.equal(read()[1]?.valueColor, windColor(22));
     assert.equal(read()[5]?.valueColor, tempColor(25));
@@ -122,8 +127,32 @@ check("cloud shows the ceiling first, else the lowest layer, else CLEAR", () => 
     assert.equal(c([{ coverage: "SKC", baseFt: null }])?.value, "CLEAR");
     assert.equal(read({ ...obs, clouds: undefined })[3]?.value, "--");
 });
-check("altimeter follows StrataWx's unit", () => {
+check("turning the cloud dial steps through every layer, lowest first", () => {
+    assert.deepEqual(cloudLayers(obs).map((l) => l.baseFt), [3700, 7000, 25000]);
+    const layer = (cloudLayer) => read(obs, { cloudLayer })[3];
+    assert.deepEqual([layer(0)?.caption, layer(0)?.value, layer(0)?.sub], ["CLOUD 1/3", "FEW037", "LAYER"]);
+    assert.deepEqual([layer(2)?.caption, layer(2)?.value, layer(2)?.sub], ["CLOUD 3/3", "BKN250", "CEILING LAYER"]);
+});
+check("the altimeter follows StrataWx's unit until its dial is turned to inHg or hPa", () => {
     assert.deepEqual([read(obs, { pressure: "hPa" })[4]?.value, read(obs, { pressure: "hPa" })[4]?.sub], ["1017", "HPA"]);
+    assert.equal(read(obs, { pressure: "hPa", pressureUnit: "inhg" })[4]?.value, "30.04");
+    assert.equal(read(obs, { pressureUnit: "hpa" })[4]?.value, "1017");
+    assert.deepEqual([nextPressureUnit("auto", 1), nextPressureUnit("inhg", 1), nextPressureUnit("hpa", 1), nextPressureUnit("auto", -1)], ["inhg", "hpa", "auto", "hpa"]);
+    assert.deepEqual([pressureUnit(undefined), pressureUnit("hpa")], ["auto", "hpa"]);
+});
+check("the temperature dial turns between °C and °F", () => {
+    assert.deepEqual([read(obs, { tempUnit: "F" })[5]?.value, read(obs, { tempUnit: "F" })[5]?.sub], ["77/61", "°F"]);
+    assert.deepEqual([tempUnit(undefined), tempUnit("F")], ["C", "F"]);
+});
+check("at 0 °C or below the temperature gets the ice ring and FREEZING, as the Temp keys do", () => {
+    const cell = read({ ...obs, temperatureC: -2, dewpointC: -5 })[5];
+    assert.deepEqual([cell?.value, cell?.sub, cell?.accent], ["-2/-5", "FREEZING", ICE]);
+    assert.equal(read()[5]?.accent, undefined);
+});
+check("IFR turns the whole band red and LIFR magenta; VFR and MVFR keep sky blue", () => {
+    const band = (flightRules) => flightRulesBand({ side: "departure", feed: "ok", icao: "KDAL", observation: { ...obs, flightRules }, pressure: "inHg" });
+    assert.deepEqual([band("VFR"), band("MVFR"), band("IFR"), band("LIFR")], [undefined, undefined, "#FF4040", "#E040FB"]);
+    assert.equal(flightRulesBand({ side: "departure", feed: "off", icao: null, observation: undefined, pressure: undefined }), undefined);
 });
 check("a nearby station's report says whose it is", () =>
     assert.equal(read({ ...obs, state: "nearby", station: "KDFW" })[0]?.sub, "NEAR KDFW"));
@@ -138,16 +167,24 @@ check("empty states are spelled out on every cell, never blank", () => {
 });
 
 console.log("\nairport weather: drawing");
-check("one panel the full width, each cell's text in the middle of its own dial", () => {
-    const svg = renderStrip(read(), 6);
-    assert.ok(svg.includes('<rect x="2" y="2" width="1196" height="96" rx="14" fill="#141416"/>'));
-    const xs = [...svg.matchAll(/<text x="(\d+)"/g)].map((m) => Number(m[1]));
-    assert.equal(xs.length, 18);
-    for (const x of xs) assert.equal(x % 200, 100);
-    assert.match(svg, />170\/12G22</);
+check("one panel the full width, each cell in the middle of its own dial, sent in parts", () => {
+    const parts = renderStrip(read(), 6);
+    assert.ok(parts.background.includes('<rect x="2" y="2" width="1196" height="96" rx="14" fill="#141416"/>'));
+    assert.equal(parts.cells.length, 6);
+    parts.cells.forEach((cell, i) => {
+        for (const m of cell.matchAll(/<text x="(\d+)"/g)) assert.equal(Number(m[1]), i * 200 + 100, `cell ${i} stays in its dial`);
+    });
+    assert.match(parts.cells[1], />170\/12G22</);
+});
+check("an alert band and an alert ring each stay where they belong", () => {
+    const parts = renderStrip(read({ ...obs, temperatureC: -2, dewpointC: -5 }), 6, "#FF4040");
+    assert.ok(parts.background.includes(`height="24" rx="14" fill="${bandFor("#FF4040")}"`));
+    assert.match(parts.cells[5], /<rect x="1004" y="4" width="192" height="92" rx="12" fill="none" stroke="#E8F7FF"/);
+    assert.ok(!parts.cells[0].includes("stroke="));
 });
 check("fewer dials show the first cells", () => {
-    const svg = renderStrip(read(), 2);
+    const parts = renderStrip(read(), 2);
+    const svg = parts.background + parts.cells.join("");
     assert.ok(svg.includes(">KDAL<") && svg.includes(">WIND<") && !svg.includes(">VISIBILITY<"));
 });
 

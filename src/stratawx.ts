@@ -181,6 +181,11 @@ class StrataWxFeed {
         return entry?.observation;
     }
 
+    /** Asks StrataWx for the airport's report now, as a press on the strip does; the answer redraws. */
+    refreshAirport(icao: string): void {
+        void this.fetchAirport(icao)?.then(() => this.onChange());
+    }
+
     /**
      * GET /airport/<icao>, one request at a time per airport, with the time limit. Keeps the
      * airport's last good report; returns undefined (no request) while one is already out.

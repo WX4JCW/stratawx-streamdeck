@@ -28,10 +28,23 @@ function whiteContrast(background: string): number {
  * The band is the colour at 42% lightness, darkened a point at a time (down to 24%) while white
  * caption text would read under 3:1. The key body is plain charcoal, the same for every app.
  */
-function bandColor(): string {
+function bandColor(h = HUE, s = SAT): string {
     let l = 42;
-    while (l > 24 && whiteContrast(hsl(HUE, SAT, l)) < 3) l--;
-    return hsl(HUE, SAT, l);
+    while (l > 24 && whiteContrast(hsl(h, s, l)) < 3) l--;
+    return hsl(h, s, l);
+}
+
+/** The band for any colour, by the same recipe: its hue and saturation at 42%, darkened for white text. */
+export function bandFor(color: string): string {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    if (d === 0) return bandColor(0, 0);
+    const l = (max + min) / 2;
+    const s = d / (1 - Math.abs(2 * l - 1));
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return bandColor((h * 60 + 360) % 360, s * 100);
 }
 
 const COLORS = { deep: "#141416", band: bandColor(), text: hsl(HUE, SAT, 78) };
@@ -165,27 +178,38 @@ export function stripImage(look: Look): string {
 
 /**
  * A dial strip: `count` dials drawn as one piece, `count` x 200 wide, for the dial strip to
- * slice. One charcoal body and one sky-blue band run the full width so the dials read as a
- * single panel; each cell's caption, value and status line stay inside its own 200 px, never
- * across a join. Returns inner markup only. Cells past the end of `cells` are plain body.
+ * slice. One charcoal body and one band -- sky blue, or `bandColor` for an alert such as IFR --
+ * run the full width so the dials read as a single panel; each cell's caption, value, status
+ * line and alert ring stay inside its own 200 px, never across a join.
+ *
+ * Returned in parts -- the full-width background, and each cell's own markup -- so the dial
+ * strip sends each dial only its own cell, and a dial whose cell did not change nothing.
+ * Cells past the end of `cells` are plain body.
  */
-export function renderStrip(cells: readonly Look[], count: number): string {
+export function renderStrip(cells: readonly Look[], count: number, bandColor?: string): { background: string; cells: string[] } {
     const c = COLORS;
     const w = count * 200;
-    let svg =
+    const band = bandColor ? bandFor(bandColor) : c.band;
+    const background =
         `<rect width="${w}" height="100" fill="#000000"/>` +
         `<rect x="2" y="2" width="${w - 4}" height="96" rx="14" fill="${c.deep}"/>` +
-        `<rect x="2" y="2" width="${w - 4}" height="24" rx="14" fill="${c.band}"/>` +
-        `<rect x="2" y="14" width="${w - 4}" height="12" fill="${c.band}"/>`;
+        `<rect x="2" y="2" width="${w - 4}" height="24" rx="14" fill="${band}"/>` +
+        `<rect x="2" y="14" width="${w - 4}" height="12" fill="${band}"/>`;
+    const parts: string[] = [];
     for (let i = 0; i < count; i++) {
         const cell = cells[i];
-        if (cell === undefined) continue;
+        if (cell === undefined) {
+            parts.push("");
+            continue;
+        }
         const x = i * 200 + 100;
         const valueFill = cell.valueColor ?? (cell.accent ? "#FFFFFF" : c.text);
-        svg +=
+        parts.push(
             text(x, 19, cell.caption, CAPTION_INK, 180, 14, 10) +
-            text(x, 66, cell.value, valueFill, 180, 32, 14) +
-            (cell.sub ? text(x, 91, cell.sub, cell.accent ?? c.text, 180, 15, 10) : "");
+                (cell.accent ? `<rect x="${i * 200 + 4}" y="4" width="192" height="92" rx="12" fill="none" stroke="${cell.accent}" stroke-width="3"/>` : "") +
+                text(x, 66, cell.value, valueFill, 180, 32, 14) +
+                (cell.sub ? text(x, 91, cell.sub, cell.accent ?? c.text, 180, 15, 10) : ""),
+        );
     }
-    return svg;
+    return { background, cells: parts };
 }
