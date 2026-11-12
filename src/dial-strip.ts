@@ -15,7 +15,9 @@
  *   rest dropped or pasted next to it. Switching Stream Deck pages sends willDisappear for
  *   the old page and willAppear for the new one, so copies on another page never mix.
  * - Each group is sorted by row, then column. It is `count` x 200 wide and 100 high.
- * - The draw function runs once per group, and every dial gets that same markup inside
+ * - The draw function runs once per group, told the group's dials left to right (so an option
+ *   kept on the first dial, such as a colour, can apply to the whole strip), and every dial
+ *   gets that same markup inside
  *   `<svg width="200" height="100" viewBox="i*200 0 200 100">`, sent with setFeedback to
  *   the layout's pixmap item.
  * - Any change -- data, a dial added, moved or removed, a group key edited -- schedules one
@@ -34,8 +36,10 @@ export const SLICE_HEIGHT = 100;
 /**
  * Draws a whole strip: `count` dials wide (`count * SLICE_WIDTH`), `SLICE_HEIGHT` high.
  * Returns SVG inner markup only -- no `<svg>` wrapper; each dial's slice adds its own.
+ * `ids` are the strip's dials left to right, so an option kept on the first dial (`ids[0]`),
+ * such as a colour, can be read for the whole strip.
  */
-export type DrawStrip = (count: number, group: string) => string;
+export type DrawStrip = (count: number, group: string, ids: readonly string[]) => string;
 
 /** The part of a dial action the strip needs: Stream Deck's DialAction fits it as is. */
 export type StripDial = {
@@ -218,7 +222,7 @@ export class DialStrip {
         for (const g of this.groups()) {
             let inner: string;
             try {
-                inner = this.#draw(g.ids.length, g.group);
+                inner = this.#draw(g.ids.length, g.group, g.ids);
             } catch (err) {
                 for (const id of g.ids) this.#onError(id, err);
                 continue;
