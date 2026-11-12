@@ -4,7 +4,9 @@ From ACMS Digital Systems, makers of [Datalink Pro](https://acmsdigital.com): a 
 
 A Stream Deck plugin that shows the weather StrataWx is flying you through
 in Microsoft Flight Simulator, on seven keys and three dials in the Panel style (the same look as
-Camera Deck for ChasePlane and MSFS SimClock):
+Camera Deck for ChasePlane and MSFS SimClock: Arial, a little letter spacing on the band captions,
+a 1 px dark line under the band, the status line one step dimmer than the value unless it is an
+alert, and 4 px rings on the dials; owner, 2026-11-12):
 
 | Key | Shows |
 |---|---|
@@ -94,7 +96,7 @@ npm test
 
 Checks the dial strip (grouping by device and setting, row-then-column order, blank
 settings joining the first dial, slice windows, one batched redraw) and the Airport
-Weather readings, each dial's choices, alerts and empty states (23 checks). No Stream Deck or StrataWx needed.
+Weather readings, each dial's choices, alerts and empty states, and the shared look (25 checks). No Stream Deck or StrataWx needed.
 
 ## Build
 

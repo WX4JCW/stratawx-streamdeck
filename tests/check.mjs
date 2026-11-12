@@ -9,7 +9,7 @@ import {
     airportCells, airportFor, airportSide, cloudLayers, flightRulesBand, LAYOUT, nextPressureUnit, otherSide, pressureUnit, tempUnit,
 } from "../.testbuild/airport-strip.js";
 import { DialStrip, groupStrips, sliceSvg } from "../.testbuild/dial-strip.js";
-import { bandFor, renderStrip } from "../.testbuild/render.js";
+import { bandFor, renderStrip, stripImage } from "../.testbuild/render.js";
 import { ICE, tempColor, windColor } from "../.testbuild/weather.js";
 
 let passed = 0;
@@ -179,13 +179,30 @@ check("one panel the full width, each cell in the middle of its own dial, sent i
 check("an alert band and an alert ring each stay where they belong", () => {
     const parts = renderStrip(read({ ...obs, temperatureC: -2, dewpointC: -5 }), 6, "#FF4040");
     assert.ok(parts.background.includes(`height="24" rx="14" fill="${bandFor("#FF4040")}"`));
-    assert.match(parts.cells[5], /<rect x="1004" y="4" width="192" height="92" rx="12" fill="none" stroke="#E8F7FF"/);
+    assert.match(parts.cells[5], /<rect x="1005" y="5" width="190" height="90" rx="11" fill="none" stroke="#E8F7FF" stroke-width="4"/);
     assert.ok(!parts.cells[0].includes("stroke="));
 });
 check("fewer dials show the first cells", () => {
     const parts = renderStrip(read(), 2);
     const svg = parts.background + parts.cells.join("");
     assert.ok(svg.includes(">KDAL<") && svg.includes(">WIND<") && !svg.includes(">VISIBILITY<"));
+});
+
+console.log("\nlook");
+check("Arial, a line under the band, spaced captions, and a status line a step dimmer", () => {
+    const parts = renderStrip(read(), 6);
+    assert.match(parts.background, /<rect x="2" y="26" width="1196" height="1" fill="#0C0C0E"\/>/);
+    assert.match(parts.cells[1], /font-family="Arial, Helvetica, sans-serif"[^>]*letter-spacing="0.6"[^>]*>WIND</);
+    assert.match(parts.cells[1], /y="90"[^>]*font-size="14"[^>]*>KT</);
+    assert.doesNotMatch(parts.cells[1], /Segoe/);
+});
+check("a weather icon and its word sit centred as a pair, the status line under the word", () => {
+    const svg = Buffer.from(stripImage({ caption: "KDAL", value: "Partly", sub: "BKN070", icon: "partly" }).split(",")[1], "base64").toString("utf8");
+    assert.match(svg, /scale\(0\.8\)/);
+    const xs = [...svg.matchAll(/<text x="(\d+)" y="(64|90)"/g)].map((m) => Number(m[1]));
+    assert.equal(xs.length, 2);
+    assert.equal(xs[0], xs[1]);
+    assert.ok(xs[0] > 100 && xs[0] < 160, `word at ${xs[0]}`);
 });
 
 console.log(`\n${passed} checks passed\n`);
