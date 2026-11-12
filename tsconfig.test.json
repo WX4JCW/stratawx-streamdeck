@@ -8,6 +8,7 @@
         "src/dial-strip.ts",
         "src/airport-strip.ts",
         "src/render.ts",
-        "src/weather.ts"
+        "src/weather.ts",
+        "src/deck-font.ts"
     ]
 }

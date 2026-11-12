@@ -10,6 +10,7 @@ import {
 } from "../.testbuild/airport-strip.js";
 import { DialStrip, groupStrips, sliceSvg } from "../.testbuild/dial-strip.js";
 import { bandFor, renderStrip, stripImage } from "../.testbuild/render.js";
+import { cleanFamily, fontStack, parseStyle } from "../.testbuild/deck-font.js";
 import { ICE, tempColor, windColor } from "../.testbuild/weather.js";
 
 let passed = 0;
@@ -203,6 +204,24 @@ check("a weather icon and its word sit centred as a pair, the status line under 
     assert.equal(xs.length, 2);
     assert.equal(xs[0], xs[1]);
     assert.ok(xs[0] > 100 && xs[0] < 160, `word at ${xs[0]}`);
+});
+
+console.log("\ndeck font");
+check("a family name is kept; anything unsafe or blank falls back to Arial", () => {
+    assert.equal(cleanFamily(" Inter "), "Inter");
+    assert.equal(cleanFamily("Open Sans"), "Open Sans");
+    assert.equal(cleanFamily(""), "Arial");
+    assert.equal(cleanFamily('Bad"Name'), "Arial");
+    assert.equal(cleanFamily(42), "Arial");
+});
+check("the SVG stack puts the deck font first and Arial behind it", () => {
+    assert.equal(fontStack("Inter"), "Inter, Arial, sans-serif");
+    assert.equal(fontStack("arial"), "Arial, Helvetica, sans-serif");
+});
+check("the shared file names the font; a missing or broken file means Arial", () => {
+    assert.equal(parseStyle('{"font": "Inter"}'), "Inter");
+    assert.equal(parseStyle("not json"), "Arial");
+    assert.equal(parseStyle(undefined), "Arial");
 });
 
 console.log(`\n${passed} checks passed\n`);

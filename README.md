@@ -6,7 +6,10 @@ A Stream Deck plugin that shows the weather StrataWx is flying you through
 in Microsoft Flight Simulator, on seven keys and three dials in the Panel style (the same look as
 Camera Deck for ChasePlane and MSFS SimClock: Arial, a little letter spacing on the band captions,
 a 1 px dark line under the band, the status line one step dimmer than the value unless it is an
-alert, and 4 px rings on the dials; owner, 2026-11-12):
+alert, and 4 px rings on the dials; owner, 2026-11-12). The font is the Deck Font, one for every
+key and dial of all three plugins, picked from the fonts installed in Windows in Airport Weather's
+settings (or in the other two) and kept in `%APPDATA%\ACMS\deck-style.json`, which all three
+watch (`src/deck-font.ts`); Arial until one is picked:
 
 | Key | Shows |
 |---|---|
@@ -96,7 +99,7 @@ npm test
 
 Checks the dial strip (grouping by device and setting, row-then-column order, blank
 settings joining the first dial, slice windows, one batched redraw) and the Airport
-Weather readings, each dial's choices, alerts and empty states, and the shared look (25 checks). No Stream Deck or StrataWx needed.
+Weather readings, each dial's choices, alerts and empty states, the shared look and the deck font (28 checks). No Stream Deck or StrataWx needed.
 
 ## Build
 

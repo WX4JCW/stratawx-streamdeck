@@ -53,6 +53,10 @@
         </sdpi-select>
     </sdpi-item>
 
+    <sdpi-item label="Deck Font">
+        <sdpi-select id="deckFont" setting="deckFont" global placeholder="Arial (default)"></sdpi-select>
+    </sdpi-item>
+
     <div class="help">
         <p class="lead">Dials side by side share one panel, one reading per dial: AIRPORT · WIND · VISIBILITY · CLOUD · ALTIMETER · TEMP / DEW.</p>
 
@@ -78,7 +82,38 @@
             <li>Set <b>Airport</b> on the first dial; the others follow it.</li>
             <li>A dial set to the other airport starts a strip of its own.</li>
         </ul>
+
+        <h4>DECK FONT</h4>
+        <ul>
+            <li><b>Deck Font</b>: one font for every key and dial of Camera Deck, MSFS SimClock and WX Deck.</li>
+            <li>Pick it here or in either of the others; the list is the fonts installed in Windows.</li>
+            <li>A PC without the font draws Arial.</li>
+        </ul>
     </div>
+
+    <script>
+        // The settings page cannot read Windows' font list, so the plugin publishes it in its global
+        // settings; the options go in before the saved Deck Font binds, or the select shows blank.
+        (async () => {
+            const select = document.getElementById("deckFont");
+            if (!select) return;
+            const blank = document.createElement("option");
+            blank.value = "";
+            blank.textContent = "Arial (default)";
+            select.appendChild(blank);
+            try {
+                const global = await SDPIComponents.streamDeckClient.getGlobalSettings();
+                for (const family of global?.installedFonts ?? []) {
+                    const option = document.createElement("option");
+                    option.value = family;
+                    option.textContent = family;
+                    select.appendChild(option);
+                }
+            } catch {
+                // Only the default then; the plugin logs why.
+            }
+        })();
+    </script>
 </body>
 
 </html>
