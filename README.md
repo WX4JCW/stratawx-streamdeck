@@ -9,7 +9,8 @@ a 1 px dark line under the band, the status line one step dimmer than the value 
 alert, and 4 px rings on the dials; owner, 2026-11-12). The font is the Deck Font, one for every
 key and dial of all three plugins, picked from the fonts installed in Windows in Airport Weather's
 settings (or in the other two) and kept in `%APPDATA%\ACMS\deck-style.json`, which all three
-watch (`src/deck-font.ts`); Arial until one is picked:
+watch (`src/deck-font.ts`); Arial until one is picked. Stream Deck's SVG renderer (Qt) reads
+font-family as one name, so the font is named alone:
 
 | Key | Shows |
 |---|---|

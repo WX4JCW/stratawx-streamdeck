@@ -7,7 +7,7 @@
 const HUE = 205;
 const SAT = 85;
 /** The deck font's SVG stack (deck-font.ts), shared with Camera Deck and MSFS SimClock; Arial until one is picked. */
-let FONT = "Arial, Helvetica, sans-serif";
+let FONT = "Arial";
 export function setFont(stack: string): void {
     FONT = stack;
 }

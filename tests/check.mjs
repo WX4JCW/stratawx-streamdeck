@@ -193,7 +193,7 @@ console.log("\nlook");
 check("Arial, a line under the band, spaced captions, and a status line a step dimmer", () => {
     const parts = renderStrip(read(), 6);
     assert.match(parts.background, /<rect x="2" y="26" width="1196" height="1" fill="#0C0C0E"\/>/);
-    assert.match(parts.cells[1], /font-family="Arial, Helvetica, sans-serif"[^>]*letter-spacing="0.6"[^>]*>WIND</);
+    assert.match(parts.cells[1], /font-family="Arial"[^>]*letter-spacing="0.6"[^>]*>WIND</);
     assert.match(parts.cells[1], /y="90"[^>]*font-size="14"[^>]*>KT</);
     assert.doesNotMatch(parts.cells[1], /Segoe/);
 });
@@ -214,9 +214,9 @@ check("a family name is kept; anything unsafe or blank falls back to Arial", () 
     assert.equal(cleanFamily('Bad"Name'), "Arial");
     assert.equal(cleanFamily(42), "Arial");
 });
-check("the SVG stack puts the deck font first and Arial behind it", () => {
-    assert.equal(fontStack("Inter"), "Inter, Arial, sans-serif");
-    assert.equal(fontStack("arial"), "Arial, Helvetica, sans-serif");
+check("the SVG names the deck font alone: Stream Deck's renderer reads font-family as one name", () => {
+    assert.equal(fontStack("Inter"), "Inter");
+    assert.equal(fontStack(""), "Arial");
 });
 check("the shared file names the font; a missing or broken file means Arial", () => {
     assert.equal(parseStyle('{"font": "Inter"}'), "Inter");

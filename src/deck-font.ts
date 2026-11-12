@@ -3,8 +3,12 @@
  * every key and dial that Camera Deck for ChasePlane, MSFS SimClock and WX Deck draw.
  *
  * It lives in one small file, %APPDATA%\ACMS\deck-style.json, that all three plugins read at start
- * and watch, so a font picked in any of them changes all three. Arial until one is picked; every
- * stack ends "Arial, sans-serif", so a PC without the chosen font still draws Arial.
+ * and watch, so a font picked in any of them changes all three. Arial until one is picked.
+ *
+ * Stream Deck draws our SVGs with Qt, whose SVG reader takes font-family as ONE name and never splits
+ * a list (QtSvg 6.11 parseFont, checked 2026-11-12): "Arial, Helvetica, sans-serif" matched no font,
+ * so every key fell back to Stream Deck's default font and no pick showed. So one family is named,
+ * alone; a PC without it gets Stream Deck's default font.
  *
  * The same file in all three plugins, with no imports beyond Node's own.
  */
@@ -21,10 +25,9 @@ export function cleanFamily(raw: unknown): string {
     return name.length > 0 && name.length <= 64 && !/["'<>&;\\]/.test(name) ? name : DEFAULT_FONT;
 }
 
-/** The SVG font-family for `family`: it first, then Arial, then any sans-serif. */
+/** The SVG font-family for `family`: that one name alone, as Stream Deck's SVG renderer reads it. */
 export function fontStack(family: string): string {
-    const name = cleanFamily(family);
-    return name.toLowerCase() === "arial" ? "Arial, Helvetica, sans-serif" : `${name}, Arial, sans-serif`;
+    return cleanFamily(family);
 }
 
 /** The family the file names; the default when it is missing or unreadable. */
