@@ -133,7 +133,7 @@ export function wind(current: Current, status: Status): Reading {
 }
 
 /** Visibility in statute miles as a pilot reads it: 10 SM at most, quarters below 1. */
-function visibilitySm(m: number): string {
+export function visibilitySm(m: number): string {
     const sm = m / 1609.344;
     if (sm >= 10) return "10";
     if (sm >= 1) return String(Math.round(sm));

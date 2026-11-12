@@ -125,6 +125,20 @@ export function keyImage(look: Look): string {
     return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
 }
 
+/** A centred line of capitals at (x, y), shrunk from `max` to `min` to fit `width`, then cut. */
+function text(x: number, y: number, raw: string, fill: string, width: number, max: number, min: number): string {
+    let value = raw.toUpperCase();
+    let size = Math.min(max, Math.floor(width / (Math.max(1, value.length) * CAPS_GLYPH)));
+    if (size < min) {
+        size = min;
+        value = `${value.slice(0, Math.floor(width / (size * CAPS_GLYPH)) - 1)}…`;
+    }
+    return (
+        `<text x="${x}" y="${y}" text-anchor="middle" font-family="${FONT}" font-size="${size}" ` +
+        `font-weight="bold" fill="${fill}">${xml(value)}</text>`
+    );
+}
+
 /**
  * One dial's section of the touch strip (200 x 100) in the same Panel look: caption band, value,
  * status line. With a weather icon, the icon sits on the left and the word and status line beside it.
@@ -132,18 +146,6 @@ export function keyImage(look: Look): string {
 export function stripImage(look: Look): string {
     const c = COLORS;
     const valueFill = look.valueColor ?? (look.accent ? "#FFFFFF" : c.text);
-    const text = (x: number, y: number, raw: string, fill: string, width: number, max: number, min: number) => {
-        let value = raw.toUpperCase();
-        let size = Math.min(max, Math.floor(width / (Math.max(1, value.length) * CAPS_GLYPH)));
-        if (size < min) {
-            size = min;
-            value = `${value.slice(0, Math.floor(width / (size * CAPS_GLYPH)) - 1)}…`;
-        }
-        return (
-            `<text x="${x}" y="${y}" text-anchor="middle" font-family="${FONT}" font-size="${size}" ` +
-            `font-weight="bold" fill="${fill}">${xml(value)}</text>`
-        );
-    };
     const middle = look.icon
         ? // The key icons are drawn around (72, 68); scaled to 0.7 they sit at the strip's left.
           `<g transform="translate(-5 14) scale(0.7)">${ICONS[look.icon]}</g>` +
@@ -159,4 +161,31 @@ export function stripImage(look: Look): string {
         middle;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">${body}</svg>`;
     return `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
+}
+
+/**
+ * A dial strip: `count` dials drawn as one piece, `count` x 200 wide, for the dial strip to
+ * slice. One charcoal body and one sky-blue band run the full width so the dials read as a
+ * single panel; each cell's caption, value and status line stay inside its own 200 px, never
+ * across a join. Returns inner markup only. Cells past the end of `cells` are plain body.
+ */
+export function renderStrip(cells: readonly Look[], count: number): string {
+    const c = COLORS;
+    const w = count * 200;
+    let svg =
+        `<rect width="${w}" height="100" fill="#000000"/>` +
+        `<rect x="2" y="2" width="${w - 4}" height="96" rx="14" fill="${c.deep}"/>` +
+        `<rect x="2" y="2" width="${w - 4}" height="24" rx="14" fill="${c.band}"/>` +
+        `<rect x="2" y="14" width="${w - 4}" height="12" fill="${c.band}"/>`;
+    for (let i = 0; i < count; i++) {
+        const cell = cells[i];
+        if (cell === undefined) continue;
+        const x = i * 200 + 100;
+        const valueFill = cell.valueColor ?? (cell.accent ? "#FFFFFF" : c.text);
+        svg +=
+            text(x, 19, cell.caption, CAPTION_INK, 180, 14, 10) +
+            text(x, 66, cell.value, valueFill, 180, 32, 14) +
+            (cell.sub ? text(x, 91, cell.sub, cell.accent ?? c.text, 180, 15, 10) : "");
+    }
+    return svg;
 }

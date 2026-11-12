@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
     "Name": "WX Deck for StrataWX",
-    "Version": "1.0.0.13",
+    "Version": "1.0.0.14",
     "Author": "ACMS Digital Systems",
     "Description": "Altimeter, temperature, wind and PIREPs from StrataWx for Microsoft Flight Simulator, on keys.",
     "Category": "WX Deck for StrataWX",
@@ -183,6 +183,27 @@
                     "Push": "Back to the altimeter",
                     "Touch": "Back to the altimeter"
                 }
+            }
+        },
+        {
+            "Name": "Airport Weather",
+            "UUID": "com.acms.stratawx.airportstrip",
+            "Icon": "imgs/actions/icon",
+            "Tooltip": "Dials side by side share one panel: departure or arrival airport, wind, visibility, cloud, altimeter, temperature.",
+            "PropertyInspectorPath": "ui/airport.html",
+            "Controllers": [
+                "Encoder"
+            ],
+            "UserTitleEnabled": false,
+            "SupportedInMultiActions": false,
+            "States": [
+                {
+                    "Image": "imgs/actions/key"
+                }
+            ],
+            "Encoder": {
+                "layout": "layouts/strip.json",
+                "Icon": "imgs/actions/icon"
             }
         }
     ],

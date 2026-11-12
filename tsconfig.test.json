@@ -1,0 +1,13 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "outDir": ".testbuild",
+        "noEmit": false
+    },
+    "include": [
+        "src/dial-strip.ts",
+        "src/airport-strip.ts",
+        "src/render.ts",
+        "src/weather.ts"
+    ]
+}

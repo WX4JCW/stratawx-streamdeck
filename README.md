@@ -3,7 +3,7 @@
 From ACMS Digital Systems, makers of [Datalink Pro](https://acmsdigital.com): a Windows app that puts a virtual ACARS terminal in your MSFS 2020 or 2024 cockpit, with an automated airline dispatch office on the other end.
 
 A Stream Deck plugin that shows the weather StrataWx is flying you through
-in Microsoft Flight Simulator, on seven keys and two dials in the Panel style (the same look as
+in Microsoft Flight Simulator, on seven keys and three dials in the Panel style (the same look as
 Camera Deck for ChasePlane and MSFS SimClock):
 
 | Key | Shows |
@@ -15,7 +15,41 @@ Camera Deck for ChasePlane and MSFS SimClock):
 | **Freezing Level** | where the temperature crosses 0 °C, in feet above sea level (FL above 18,000 ft), from the temperature levels StrataWx sets; with more than one crossing the lowest and how many, otherwise SURFACE (all below 0 °C, ice ring) or NONE (all above) |
 | **Winds Aloft** (dial) | the wind at each level StrataWx sets, from the surface up: turn to step through the levels, push or tap the strip for the surface wind again |
 | **Weather** (dial) | everything the keys show, on one dial: turn through Altimeter, Temp °C, Temp °F, Wind, Conditions, Freezing Level and Advisories (the count), with the same colours and alert rings; push or tap the strip to go back to the altimeter |
+| **Airport Weather** (dial strip) | the departure or arrival airport's reported weather across several dials, one reading per dial; see below |
 | **Advisories** | how many PIREPs and SIGMETs the StrataWx app lists on its airport page (within 100 NM of the station it takes the weather from); a red ring for any SIGMET, otherwise amber for a moderate turbulence or icing PIREP, red for severe. Press to step through them, SIGMETs first, then PIREPs, nearest first |
+
+## Airport Weather (dial strip)
+
+Put **Airport Weather** on dials side by side and they share **one wide panel**: one charcoal
+body and one sky-blue band across all of them, each dial showing one reading.
+
+| Dial | Caption | Shows |
+|---|---|---|
+| 1 | DEPARTURE or ARRIVAL | the airport (`KDAL`) and its flight rules (`VFR`); `NEAR KDFW` when the report is the nearest station's |
+| 2 | WIND | `170/12G22`, `VRB/04` or `CALM`, coloured by strength like the Wind key |
+| 3 | VISIBILITY | statute miles, quarters below one (`<1/4`), or `CAVOK` |
+| 4 | CLOUD | the ceiling (`BKN070`), else the lowest layer (`SCT045`), else `CLEAR` |
+| 5 | ALTIMETER | in inHg or hPa as StrataWx is set |
+| 6 | TEMP / DEW | `25/16` °C, the temperature coloured like the Temp keys |
+
+Fewer dials show the first readings, so four on a Stream Deck + stop at the cloud and six
+on a + XL show them all. The airports come from the flight plan StrataWx follows (its
+departure and arrival weather hold); with no departure in the plan, the departure strip
+shows the station StrataWx takes the weather from now, which on the ground is the airport
+you are at. Nothing is ever left blank: `STRATAWX OFF`, `WAITING`, `NO PLAN` (no arrival
+airport), `LOADING` and `NO REPORT` (no station report for the field) are spelled out on
+every dial.
+
+**Airport** in the dial's panel picks DEPARTURE or ARRIVAL. Set it on the first dial; any
+dial left on **Same as first dial** follows it, so the rest can be dropped in or pasted
+without opening their panels. A dial set to the other airport starts a strip of its own:
+three dials of departure and three of arrival make a pair. Copies on another page or
+device are separate strips.
+
+The slicing is `src/dial-strip.ts`, the same file as in MSFS SimClock, unchanged: dials
+grouped by device and setting, sorted by row then column, one drawing per strip sliced
+by window, and all slices sent together on one batched redraw. Text stays inside each
+dial's 200 px; only the body and band run across the joins.
 
 ## Ready-made profile
 
@@ -29,9 +63,22 @@ and does not switch to it on its own. The file is
 
 The StrataWx desktop app runs a local weather service on `127.0.0.1:19286`. The plugin asks it
 every 5 seconds, while a key is on the deck, for `/api/v1/weather/current` and
-`/api/v1/weather/status`, and once a minute for `/api/v1/airport/<station>` (the advisories),
-and nothing else: it only reads, and never changes StrataWx settings.
+`/api/v1/weather/status`, and once a minute for `/api/v1/airport/<station>` (the advisories). An Airport Weather strip
+also asks `/api/v1/airport/<icao>` for its departure or arrival airport, at most once every
+five minutes per airport (reports change hourly), in the background with a 15-second time
+limit, so a slow answer never holds up the deck; until the first report arrives it asks
+again every 30 seconds. Nothing else: it only reads, and never changes StrataWx settings.
 With StrataWx closed the keys show `--` and `STRATAWX OFF`.
+
+## Tests
+
+```bash
+npm test
+```
+
+Checks the dial strip (grouping by device and setting, row-then-column order, blank
+settings joining the first dial, slice windows, one batched redraw) and the Airport
+Weather readings and empty states. No Stream Deck or StrataWx needed.
 
 ## Build
 

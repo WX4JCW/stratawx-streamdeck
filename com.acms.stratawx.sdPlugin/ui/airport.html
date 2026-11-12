@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+
+<head lang="en">
+    <meta charset="utf-8" />
+    <title>Airport Weather</title>
+    <script src="./sdpi-components.js"></script>
+    <style>
+        /* Anything outside an sdpi-* component needs an explicit colour or it renders black
+           on the dark Property Inspector. */
+        .note {
+            padding: 4px 10px 8px;
+            line-height: 1.5;
+            color: #a4a4a4;
+        }
+
+        .note b {
+            color: #d8d8d8;
+        }
+    </style>
+</head>
+
+<body>
+    <sdpi-item label="Airport">
+        <sdpi-select setting="side" placeholder="Same as first dial">
+            <option value="">Same as first dial</option>
+            <option value="departure">DEPARTURE</option>
+            <option value="arrival">ARRIVAL</option>
+        </sdpi-select>
+    </sdpi-item>
+
+    <p class="note">
+        Put Airport Weather on dials side by side and they share one wide panel, one reading per
+        dial: the <b>airport</b> and its flight rules, <b>wind</b>, <b>visibility</b>,
+        <b>cloud</b>, <b>altimeter</b> and <b>temperature / dew point</b>. The airports come from
+        the flight plan StrataWx follows. Choose on the first dial; the others follow it while
+        left on <b>Same as first dial</b>. A dial set to the other airport starts a strip of its
+        own, so three dials of departure and three of arrival make a pair.
+    </p>
+</body>
+
+</html>

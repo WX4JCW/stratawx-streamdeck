@@ -4,6 +4,7 @@ import {
     type DialAction,
     type DialDownEvent,
     type DialRotateEvent,
+    type DidReceiveSettingsEvent,
     type KeyAction,
     type KeyDownEvent,
     type TouchTapEvent,
@@ -11,7 +12,17 @@ import {
     type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
-import { keyImage, stripImage, type Look } from "./render.js";
+import {
+    airportCells,
+    airportFor,
+    airportSide,
+    DEFAULT_AIRPORT_SIDE,
+    type AirportReadings,
+    type AirportSettings,
+    type AirportSide,
+} from "./airport-strip.js";
+import { DialStrip } from "./dial-strip.js";
+import { keyImage, renderStrip, stripImage, type Look } from "./render.js";
 import { strataWx, type Current, type Snapshot, type Status } from "./stratawx.js";
 import {
     advisories,
@@ -279,5 +290,54 @@ export class AdvisoriesAction extends WeatherAction {
         const count = snap.state === "ok" && snap.advisories ? advisories(snap.advisories.items).length : 0;
         this.index = this.index + 1 < count ? this.index + 1 : -1;
         this.redraw();
+    }
+}
+
+/**
+ * Airport Weather: a dial-only action. Copies placed side by side share one wide panel
+ * through the dial strip -- the airport and its flight rules, wind, visibility, cloud,
+ * altimeter, temperature -- one reading per dial. The first dial picks DEPARTURE or ARRIVAL;
+ * dials left on "Same as first dial" follow it, and a dial set to the other side starts a
+ * strip of its own. All the grouping, ordering and slicing is in dial-strip.ts.
+ */
+@action({ UUID: "com.acms.stratawx.airportstrip" })
+export class AirportStripAction extends SingletonAction<AirportSettings> {
+    private strip = new DialStrip({
+        defaultGroup: DEFAULT_AIRPORT_SIDE,
+        draw: (count, group) => renderStrip(airportCells(this.readings(airportSide(group) || DEFAULT_AIRPORT_SIDE)), count),
+    });
+
+    override onWillAppear(ev: WillAppearEvent<AirportSettings>): void {
+        if (!this.strip.add(ev, airportSide(ev.payload.settings?.side))) return;
+        live.add(this);
+        strataWx.start();
+    }
+
+    override onWillDisappear(ev: WillDisappearEvent<AirportSettings>): void {
+        this.strip.remove(ev.action.id);
+        if (this.strip.size === 0) live.delete(this);
+        if (live.size === 0) strataWx.stop();
+    }
+
+    override onDidReceiveSettings(ev: DidReceiveSettingsEvent<AirportSettings>): void {
+        this.strip.setGroup(ev.action.id, airportSide(ev.payload.settings?.side));
+    }
+
+    /** Every StrataWx answer redraws the strips in one pass; unchanged slices are not sent. */
+    redraw(): void {
+        void this.strip.redraw();
+    }
+
+    private readings(side: AirportSide): AirportReadings {
+        const snap = strataWx.snapshot;
+        if (snap.state !== "ok") return { side, feed: snap.state, icao: null, observation: undefined, pressure: undefined };
+        const icao = airportFor(side, snap.status, snap.current.metar?.station);
+        return {
+            side,
+            feed: "ok",
+            icao,
+            observation: icao ? strataWx.airportWeather(icao) : undefined,
+            pressure: snap.status.units?.pressure,
+        };
     }
 }

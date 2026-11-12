@@ -7,7 +7,9 @@
     "scripts": {
         "build": "rollup -c",
         "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.acms.stratawx\"",
-        "pack": "npm run build && streamdeck pack com.acms.stratawx.sdPlugin --output dist --force"
+        "pack": "npm run build && streamdeck pack com.acms.stratawx.sdPlugin --output dist --force",
+        "build:test": "tsc -p tsconfig.test.json",
+        "test": "npm run build:test && node tests/check.mjs"
     },
     "dependencies": {
         "@elgato/streamdeck": "^2.1.2"
