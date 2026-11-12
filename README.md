@@ -76,7 +76,9 @@ across the joins.
 ## Ready-made profile
 
 The plugin carries a **WX Deck for StrataWX** profile for the Stream Deck + XL: the seven keys across the top
-row, Winds Aloft on the first dial and Weather on the second, everything else empty, for you to add to. Stream Deck offers it when the plugin is installed
+row, Winds Aloft on the first dial, Weather on the second and Airport Weather across the other four
+(the departure airport, wind, visibility and cloud; altimeter and temperature need six dials), everything
+else empty, for you to add to. Stream Deck offers it when the plugin is installed
 and does not switch to it on its own. The file is
 `com.acms.stratawx.sdPlugin/profiles/StrataWX-PlusXL.streamDeckProfile`, built by
 `python tools/profile/make_profile.py` from the repository root.

@@ -1,7 +1,8 @@
 # Builds the ready-made "WX Deck for StrataWX" profile for the Stream Deck + XL, packed into the plugin:
 #   com.acms.stratawx.sdPlugin/profiles/StrataWX-PlusXL.streamDeckProfile
 # Only this plugin's own actions: the WX Deck keys across the top row, in the order on the owner's
-# deck, Freezing Level after them, Winds Aloft on the first dial and Weather on the second; everything else empty
+# deck, Freezing Level after them, Winds Aloft on the first dial, Weather on the second and Airport
+# Weather across the other four; everything else empty
 # (owner, 2026-10-31: "No other buttons or stuff just whats relevant so we can package those profiles").
 #
 # Same format as the ChasePlane plugin's profile: a zip holding <PROFILE>.sdProfile/manifest.json
@@ -48,6 +49,11 @@ TOP_ROW = [
 ]
 keys = {f"{col},0": action(col, name, kind) for col, (name, kind) in enumerate(TOP_ROW)}
 dials = {"0,0": action(100, "Winds Aloft", "windsaloft"), "1,0": action(101, "Weather", "weatherdial")}
+# Airport Weather across the other four dials: one panel of the departure airport's weather
+# (airport, wind, visibility, cloud). The first of them holds the side; the rest follow it.
+for col in range(2, 6):
+    dials[f"{col},0"] = action(100 + col, "Airport Weather", "airportstrip")
+dials["2,0"]["Settings"] = {"side": "departure"}
 
 root = {
     "Device": {"Model": PLUS_XL_MODEL, "UUID": ""},
