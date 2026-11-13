@@ -10,7 +10,12 @@ alert, and 4 px rings on the dials; owner, 2026-11-12). The font is the Deck Fon
 key and dial of all three plugins, picked from the fonts installed in Windows in Airport Weather's
 settings (or in the other two) and kept in `%APPDATA%\ACMS\deck-style.json`, which all three
 watch (`src/deck-font.ts`); Arial until one is picked. Stream Deck's SVG renderer (Qt) reads
-font-family as one name, so the font is named alone:
+font-family as one name, so the font is named alone.
+Each plugin takes a font from its settings page only when it differs from the one it last stored
+(`StoredFont`): the older SDK reports the plugin's own reads of its settings the same way as a pick,
+and taking those as picks put an old font back and left a settings page showing it (fixed
+2026-11-13).
+The keys:
 
 | Key | Shows |
 |---|---|
@@ -102,7 +107,7 @@ npm test
 
 Checks the dial strip (grouping by device and setting, row-then-column order, blank
 settings joining the first dial, slice windows, one batched redraw) and the Airport
-Weather readings, each dial's choices, alerts and empty states, the shared look and the deck font (28 checks). No Stream Deck or StrataWx needed.
+Weather readings, each dial's choices, alerts and empty states, the shared look and the deck font (29 checks). No Stream Deck or StrataWx needed.
 
 ## Build
 

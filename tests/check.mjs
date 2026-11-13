@@ -10,7 +10,7 @@ import {
 } from "../.testbuild/airport-strip.js";
 import { DialStrip, groupStrips, sliceSvg } from "../.testbuild/dial-strip.js";
 import { bandFor, renderStrip, stripImage } from "../.testbuild/render.js";
-import { cleanFamily, fontStack, parseStyle } from "../.testbuild/deck-font.js";
+import { cleanFamily, fontStack, parseStyle, StoredFont } from "../.testbuild/deck-font.js";
 import { ICE, tempColor, windColor } from "../.testbuild/weather.js";
 
 let passed = 0;
@@ -224,4 +224,15 @@ check("the shared file names the font; a missing or broken file means Arial", ()
     assert.equal(parseStyle(undefined), "Arial");
 });
 
+check("only a different font from the settings page counts as a pick, never a repeat of what is stored", () => {
+    const stored = new StoredFont();
+    assert.equal(stored.picked("Inter"), undefined, "nothing is known before the plugin's first read");
+    stored.remember("Arial");
+    assert.equal(stored.picked("Arial"), undefined, "the plugin's own read of the stored font");
+    assert.equal(stored.picked("Inter"), "Inter", "picked on the settings page");
+    assert.equal(stored.picked("Inter"), undefined, "the same pick again");
+    stored.remember("Helvetica Neue");
+    assert.equal(stored.picked("Inter"), "Inter", "a pick after the plugin wrote another plugin's font");
+    assert.equal(stored.picked(undefined), undefined);
+});
 console.log(`\n${passed} checks passed\n`);

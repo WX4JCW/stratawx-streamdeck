@@ -14,7 +14,7 @@ import {
     WindAction,
     WindsAloftAction,
 } from "./actions.js";
-import { deckFont, fontStack } from "./deck-font.js";
+import { deckFont, fontStack, StoredFont } from "./deck-font.js";
 import { listInstalledFonts } from "./fonts.js";
 import { setFont } from "./render.js";
 import { strataWx } from "./stratawx.js";
@@ -45,8 +45,14 @@ deckFont.on("change", (family: string) => {
     redrawAll();
     if (connected) void publishFont(family);
 });
+/** What this plugin's global settings hold for the deck font, so only a real pick is taken (see StoredFont). */
+const storedFont = new StoredFont();
 streamDeck.settings.onDidReceiveGlobalSettings<Globals>((ev) => {
-    if (ev.settings.deckFont !== undefined) deckFont.set(ev.settings.deckFont);
+    const picked = storedFont.picked(ev.settings.deckFont);
+    if (picked !== undefined) {
+        streamDeck.logger.info(`Deck font picked in settings: ${picked}`);
+        deckFont.set(picked);
+    }
 });
 deckFont.start();
 setFont(fontStack(deckFont.family));
@@ -55,6 +61,7 @@ setFont(fontStack(deckFont.family));
 async function publishFont(family: string): Promise<void> {
     try {
         const stored = await streamDeck.settings.getGlobalSettings<Globals>();
+        storedFont.remember(family);
         if (stored.deckFont !== family) await streamDeck.settings.setGlobalSettings<Globals>({ ...stored, deckFont: family });
     } catch (err) {
         streamDeck.logger.warn(`Could not publish the deck font: ${String(err)}`);
@@ -67,7 +74,9 @@ connected = true;
 // The settings page cannot read Windows' font list, so it is published in the global settings.
 try {
     const stored = await streamDeck.settings.getGlobalSettings<Globals>();
+    storedFont.remember(stored.deckFont);
     const fonts = await listInstalledFonts();
+    storedFont.remember(deckFont.family);
     await streamDeck.settings.setGlobalSettings<Globals>({ ...stored, installedFonts: fonts, deckFont: deckFont.family });
     streamDeck.logger.info(`Deck font ${deckFont.family}; published ${fonts.length} installed fonts.`);
 } catch (err) {
